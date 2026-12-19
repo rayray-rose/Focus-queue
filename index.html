@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Focus Queue</title>
+<meta name="description" content="One task at a time, in priority order.">
+<meta name="theme-color" content="#F7F6F3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#171716" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Focus Queue">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+
+  :root {
+    --bg: #F7F6F3;
+    --text: #2C2C2C;
+    --muted: #77776F;
+    --divider: #E2E0DB;
+    --card: #FFFFFF;
+    --sage: #4E7A56;
+    --amber: #A8641C;
+    --danger: #B3362A;
+    --tag-high: #FDF3E7;
+    --tag-med: #EAF2EB;
+    --tag-low: #EFEEEB;
+    --btn-bg: #2C2C2C;
+    --btn-fg: #FFFFFF;
+    --shadow: 0 2px 16px rgba(44, 44, 44, 0.08);
+    --serif: 'DM Serif Display', Georgia, 'Times New Roman', serif;
+    --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    color-scheme: light;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #171716;
+      --text: #EDECE8;
+      --muted: #A09F98;
+      --divider: #34342F;
+      --card: #222220;
+      --sage: #8DB894;
+      --amber: #E0A15A;
+      --danger: #E5776B;
+      --tag-high: #3A2D1C;
+      --tag-med: #222F25;
+      --tag-low: #2B2B28;
+      --btn-bg: #EDECE8;
+      --btn-fg: #171716;
+      --shadow: 0 2px 16px rgba(0, 0, 0, 0.4);
+      color-scheme: dark;
+    }
+  }
+
+  html { -webkit-text-size-adjust: 100%; background: var(--bg); }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding:
+      max(1.25rem, env(safe-area-inset-top))
+      max(1rem, env(safe-area-inset-right))
+      max(1.25rem, env(safe-area-inset-bottom))
+      max(1rem, env(safe-area-inset-left));
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  button { font-family: inherit; }
+  :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+
+  .app { width: 100%; max-width: 480px; margin: auto 0; }
+
+  /* Header */
+  .top {
+    position: relative;
+    text-align: center;
+    margin-bottom: 2rem;
+    min-height: 2.5rem;
+  }
+  .top h1 {
+    font-weight: 600;
+    font-size: 0.8rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding-top: 0.55rem;
+  }
+  .progress { margin-top: 0.4rem; font-size: 0.78rem; color: var(--muted); min-height: 1.1em; }
+  .progress span { font-weight: 600; color: var(--text); }
+
+  .manage-toggle {
+    position: absolute;
+    right: 0;
+    top: 0;
+    background: none;
+    border: 1.5px solid var(--divider);
+    border-radius: 8px;
+    padding: 0 0.8rem;
+    height: 2.5rem;
+    font-size: 0.78rem;
+    color: var(--muted);
+    cursor: pointer;
+  }
+
+  /* Focus view */
+  .stage {
+    display: grid;
+    margin: -8px -16px 0;
+    padding: 8px 16px 24px;
+    overflow: hidden;
+  }
+  .card {
+    grid-area: 1 / 1;
+    align-self: start;
+    background: var(--card);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    padding: 2rem 1.5rem 1.5rem;
+    transition: transform 0.45s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.45s ease;
+  }
+  .card.exit-right { transform: translateX(110%); opacity: 0; }
+  .card.enter-below { transform: translateY(60px); opacity: 0; }
+  .card.visible { transform: none; opacity: 1; }
+
+  .priority-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.3rem 0.65rem;
+    border-radius: 5px;
+    margin-bottom: 1.2rem;
+  }
+  .priority-tag.high { background: var(--tag-high); color: var(--amber); }
+  .priority-tag.medium { background: var(--tag-med); color: var(--sage); }
+  .priority-tag.low { background: var(--tag-low); color: var(--muted); }
+  .priority-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  .card-title {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 1.75rem;
+    line-height: 1.25;
+    margin-bottom: 0.9rem;
+    overflow-wrap: anywhere;
+  }
+  .card-notes {
+    font-size: 0.92rem;
+    color: var(--muted);
+    line-height: 1.6;
+    border-top: 1px solid var(--divider);
+    padding-top: 0.9rem;
+    overflow-wrap: anywhere;
+  }
+  .card-footer { margin-top: 1.75rem; }
+
+  .done-btn {
+    width: 100%;
+    min-height: 3.25rem;
+    background: var(--btn-bg);
+    color: var(--btn-fg);
+    border: none;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    transition: transform 0.1s;
+  }
+  .done-btn:active { transform: scale(0.98); }
+  .done-btn:disabled { opacity: 0.6; }
+  .done-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Queue peek */
+  .peek {
+    margin: -8px 1.1rem 0;
+    padding: 0.8rem 1rem;
+    border: 1px solid var(--divider);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--card) 55%, transparent);
+    opacity: 0.9;
+  }
+  .peek-label {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.15rem;
+  }
+  .peek-title {
+    display: block;
+    font-size: 0.92rem;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Empty state */
+  .empty { grid-area: 1 / 1; text-align: center; padding: 3rem 1rem; }
+  .empty svg { width: 44px; height: 44px; stroke: var(--sage); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; margin-bottom: 1rem; }
+  .empty h2 { font-family: var(--serif); font-weight: 400; font-size: 1.6rem; margin-bottom: 0.5rem; }
+  .empty p { color: var(--muted); font-size: 0.92rem; }
+
+  .ghost-btn {
+    background: none;
+    border: 1.5px solid var(--divider);
+    border-radius: 9px;
+    min-height: 2.75rem;
+    padding: 0 1.2rem;
+    font-size: 0.85rem;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .empty .ghost-btn { margin-top: 1.5rem; }
+
+  /* Manage view */
+  .manage-view { display: flex; flex-direction: column; gap: 0.9rem; }
+  .manage-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    font-size: 0.8rem;
+    color: var(--muted);
+    min-height: 1.5rem;
+  }
+  .link-btn { background: none; border: none; color: var(--text); font-size: 0.8rem; text-decoration: underline; cursor: pointer; padding: 0.5rem 0; }
+
+  .add-task-btn {
+    background: none;
+    border: 1.5px dashed var(--divider);
+    border-radius: 10px;
+    min-height: 3rem;
+    font-size: 0.88rem;
+    color: var(--muted);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+  }
+  .add-task-btn svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2.5; stroke-linecap: round; }
+
+  .manage-list { display: flex; flex-direction: column; gap: 0.6rem; }
+  .manage-item {
+    background: var(--card);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    padding: 0.9rem 1rem 0.7rem;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.5rem 0.75rem;
+  }
+  .manage-item.is-done .item-title { text-decoration: line-through; color: var(--muted); }
+  .item-priority-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 0.4rem; }
+  .item-priority-dot.high { background: var(--amber); }
+  .item-priority-dot.medium { background: var(--sage); }
+  .item-priority-dot.low { background: var(--muted); }
+  .item-text { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+  .item-title { font-size: 0.92rem; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
+  .item-notes-preview {
+    font-size: 0.8rem;
+    color: var(--muted);
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .item-actions { grid-column: 1 / -1; display: flex; gap: 0.4rem; justify-content: flex-end; }
+
+  .icon-btn {
+    background: none;
+    border: 1.5px solid var(--divider);
+    border-radius: 8px;
+    min-width: 2.5rem;
+    height: 2.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--muted);
+  }
+  .icon-btn:disabled { opacity: 0.35; cursor: default; }
+  .icon-btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .icon-btn.armed { border-color: var(--danger); color: var(--danger); padding: 0 0.7rem; font-size: 0.75rem; font-weight: 600; }
+
+  /* Form */
+  .task-form {
+    background: var(--card);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+  .form-row { display: flex; flex-direction: column; gap: 0.35rem; }
+  .form-label { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+  .form-input, .form-textarea, .form-select {
+    font-family: var(--sans);
+    font-size: 16px;
+    color: var(--text);
+    background: var(--bg);
+    border: 1.5px solid var(--divider);
+    border-radius: 8px;
+    padding: 0.65rem 0.8rem;
+    width: 100%;
+  }
+  .form-textarea { resize: vertical; min-height: 4.5rem; }
+  .form-actions { display: flex; gap: 0.6rem; justify-content: flex-end; }
+  .btn-primary {
+    background: var(--btn-bg);
+    color: var(--btn-fg);
+    border: none;
+    border-radius: 9px;
+    min-height: 2.75rem;
+    padding: 0 1.3rem;
+    font-size: 0.88rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .manage-done-btn { min-height: 3.25rem; width: 100%; }
+
+  @media (prefers-reduced-motion: reduce) { .card { transition: none; } .done-btn { transition: none; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <h1>Focus Queue</h1>
+    <div class="progress" id="progress"></div>
+    <button class="manage-toggle" id="manageToggle" type="button">Edit tasks</button>
+  </header>
+
+  <main>
+    <div class="stage" id="stage"></div>
+    <div class="peek" id="peek" aria-live="polite" hidden></div>
+
+    <section class="manage-view" id="manageView" hidden>
+      <div class="manage-head" id="manageHead"></div>
+      <button class="add-task-btn" id="addTaskBtn" type="button">
+        <svg viewBox="0 0 16 16"><line x1="8" y1="2" x2="8" y2="14"/><line x1="2" y1="8" x2="14" y2="8"/></svg>
+        Add task
+      </button>
+      <div id="formBox"></div>
+      <div class="manage-list" id="manageList"></div>
+      <button class="btn-primary manage-done-btn" id="manageDoneBtn" type="button">Done editing</button>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const KEY = 'focusqueue.v1';
+  const RANK = { high: 0, medium: 1, low: 2 };
+  const LABEL = { high: 'High priority', medium: 'Medium', low: 'Low' };
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const DEFAULTS = [
+    { id: 't1', priority: 'high',   title: 'Submit SPOT Program intake memo to PSAC',          notes: 'Final version is in the shared drive. Confirm formatting before sending.' },
+    { id: 't2', priority: 'high',   title: 'Follow up on the three open field requests',        notes: 'Check the tracking list. Flag anything older than 5 business days.' },
+    { id: 't3', priority: 'high',   title: 'Review managerial accounting variance worksheet',   notes: 'Focus on the labor efficiency variance section before the next class session.' },
+    { id: 't4', priority: 'medium', title: 'Block morning admin time on calendar for next week', notes: 'Protect at least one 90-minute window before fieldwork each day.' },
+    { id: 't5', priority: 'medium', title: 'Respond to peer feedback drafts',                   notes: 'Keep edits minimal. Tighter prose, no added hedging.' },
+    { id: 't6', priority: 'medium', title: "Log this week's triathlon training sessions",       notes: 'Note any adjustments made around the morning work schedule.' },
+    { id: 't7', priority: 'low',    title: 'Guitar practice: run the shuffle turnaround',       notes: '15 minutes. Slow first, then up to tempo.' },
+    { id: 't8', priority: 'low',    title: 'Ear training session',                              notes: 'Part of the evening habit stack. Keep it short.' }
+  ];
+
+  const ICON = {
+    up: '<svg viewBox="0 0 16 16"><polyline points="3 10 8 5 13 10"/></svg>',
+    down: '<svg viewBox="0 0 16 16"><polyline points="3 6 8 11 13 6"/></svg>',
+    edit: '<svg viewBox="0 0 16 16"><path d="M11 2l3 3-9 9H2v-3L11 2z"/></svg>',
+    trash: '<svg viewBox="0 0 16 16"><polyline points="3 5 13 5"/><path d="M6 5V3h4v2"/><path d="M5 5l1 8h4l1-8"/></svg>',
+    check: '<svg viewBox="0 0 16 16" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round"><polyline points="2 8 6 12 14 4"/></svg>'
+  };
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const uid = () => 't' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
+
+  // ---------- Saved data ----------
+  function load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw) {
+        const s = JSON.parse(raw);
+        if (s && Array.isArray(s.tasks)) {
+          const tasks = s.tasks.filter(t => t && t.id && t.title && t.priority in RANK);
+          const doneIds = Array.isArray(s.doneIds) ? s.doneIds : [];
+          return { tasks, doneIds };
+        }
+      }
+    } catch (e) { /* fall through to defaults */ }
+    return { tasks: DEFAULTS.map(t => ({ ...t })), doneIds: [] };
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage unavailable */ }
+  }
+
+  let state = load();
+  const remaining = () => state.tasks.filter(t => !state.doneIds.includes(t.id));
+
+  // ---------- Elements ----------
+  const stage = $('stage');
+  const peekEl = $('peek');
+  const progressEl = $('progress');
+  const manageToggle = $('manageToggle');
+  const manageView = $('manageView');
+  const manageHead = $('manageHead');
+  const manageList = $('manageList');
+  const formBox = $('formBox');
+
+  // ---------- Focus view ----------
+  function showCurrent(entering) {
+    const rem = remaining();
+    stage.replaceChildren();
+    updateChrome(rem);
+    if (!rem.length) { renderEmpty(); return; }
+    renderCard(rem[0], entering);
+  }
+
+  function updateChrome(rem) {
+    const total = state.tasks.length;
+    if (!rem.length) {
+      progressEl.textContent = '';
+      peekEl.hidden = true;
+      return;
+    }
+    progressEl.innerHTML = 'Task <span>' + (total - rem.length + 1) + '</span> of <span>' + total + '</span>';
+    peekEl.hidden = false;
+    peekEl.innerHTML = rem.length > 1
+      ? '<span class="peek-label">Up next</span><span class="peek-title">' + esc(rem[1].title) + '</span>'
+      : '<span class="peek-label">Last one</span><span class="peek-title">Nothing after this</span>';
+  }
+
+  function renderCard(task, entering) {
+    const card = document.createElement('div');
+    card.className = 'card ' + (entering ? 'enter-below' : 'visible');
+    card.innerHTML =
+      '<div class="priority-tag ' + task.priority + '"><span class="priority-dot"></span>' + LABEL[task.priority] + '</div>' +
+      '<h2 class="card-title">' + esc(task.title) + '</h2>' +
+      (task.notes ? '<p class="card-notes">' + esc(task.notes) + '</p>' : '') +
+      '<div class="card-footer"><button class="done-btn" type="button">' + ICON.check + 'Done</button></div>';
+    stage.appendChild(card);
+
+    if (entering && !reduceMotion) {
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        card.classList.remove('enter-below');
+        card.classList.add('visible');
+      }));
+    } else {
+      card.classList.remove('enter-below');
+      card.classList.add('visible');
+    }
+
+    const btn = card.querySelector('.done-btn');
+    btn.addEventListener('click', () => {
+      btn.disabled = true;
+      if (navigator.vibrate) { try { navigator.vibrate(12); } catch (e) {} }
+      card.classList.remove('visible');
+      card.classList.add('exit-right');
+      setTimeout(() => {
+        card.remove();
+        state.doneIds.push(task.id);
+        save();
+        showCurrent(true);
+      }, reduceMotion ? 0 : 450);
+    });
+  }
+
+  function renderEmpty() {
+    stage.innerHTML =
+      '<div class="empty">' +
+        '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20"/><polyline points="15 25 21 31 33 18"/></svg>' +
+        '<h2>Queue clear</h2>' +
+        '<p>All ' + state.tasks.length + ' tasks done.</p>' +
+        '<button class="ghost-btn" id="restartBtn" type="button">Start over</button>' +
+      '</div>';
+    $('restartBtn').addEventListener('click', () => {
+      state.doneIds = [];
+      save();
+      showCurrent(true);
+    });
+  }
+
+  // ---------- Manage view ----------
+  function openManage() {
+    stage.hidden = true;
+    peekEl.hidden = true;
+    progressEl.hidden = true;
+    manageToggle.hidden = true;
+    manageView.hidden = false;
+    renderManage();
+    window.scrollTo(0, 0);
+  }
+
+  function closeManage() {
+    formBox.innerHTML = '';
+    manageView.hidden = true;
+    stage.hidden = false;
+    progressEl.hidden = false;
+    manageToggle.hidden = false;
+    state.doneIds = state.doneIds.filter(id => state.tasks.some(t => t.id === id));
+    save();
+    showCurrent(false);
+    window.scrollTo(0, 0);
+  }
+
+  function insertByPriority(task) {
+    let idx = 0;
+    for (let i = state.tasks.length - 1; i >= 0; i--) {
+      if (RANK[state.tasks[i].priority] <= RANK[task.priority]) { idx = i + 1; break; }
+    }
+    state.tasks.splice(idx, 0, task);
+  }
+
+  function renderManage() {
+    const done = new Set(state.doneIds);
+    const n = state.tasks.length;
+    manageHead.innerHTML =
+      '<span>' + n + ' task' + (n === 1 ? '' : 's') + (done.size ? ' \u00B7 ' + done.size + ' done' : '') + '</span>' +
+      (done.size ? '<button class="link-btn" id="resetBtn" type="button">Reset progress</button>' : '');
+    const reset = $('resetBtn');
+    if (reset) reset.addEventListener('click', () => { state.doneIds = []; save(); renderManage(); });
+
+    manageList.replaceChildren();
+    state.tasks.forEach((t, i) => {
+      const item = document.createElement('div');
+      item.className = 'manage-item' + (done.has(t.id) ? ' is-done' : '');
+      item.innerHTML =
+        '<span class="item-priority-dot ' + t.priority + '"></span>' +
+        '<span class="item-text"><span class="item-title">' + esc(t.title) + '</span>' +
+          (t.notes ? '<span class="item-notes-preview">' + esc(t.notes) + '</span>' : '') + '</span>' +
+        '<span class="item-actions">' +
+          '<button class="icon-btn up" type="button" aria-label="Move up"' + (i === 0 ? ' disabled' : '') + '>' + ICON.up + '</button>' +
+          '<button class="icon-btn down" type="button" aria-label="Move down"' + (i === n - 1 ? ' disabled' : '') + '>' + ICON.down + '</button>' +
+          '<button class="icon-btn edit" type="button" aria-label="Edit task">' + ICON.edit + '</button>' +
+          '<button class="icon-btn del" type="button" aria-label="Delete task">' + ICON.trash + '</button>' +
+        '</span>';
+
+      item.querySelector('.up').addEventListener('click', () => move(i, -1));
+      item.querySelector('.down').addEventListener('click', () => move(i, 1));
+      item.querySelector('.edit').addEventListener('click', () => showForm(t.id));
+
+      const del = item.querySelector('.del');
+      del.addEventListener('click', () => {
+        if (!del.classList.contains('armed')) {
+          del.classList.add('armed');
+          del.textContent = 'Delete?';
+          setTimeout(() => {
+            if (del.isConnected) { del.classList.remove('armed'); del.innerHTML = ICON.trash; }
+          }, 3000);
+          return;
+        }
+        state.tasks = state.tasks.filter(x => x.id !== t.id);
+        state.doneIds = state.doneIds.filter(id => id !== t.id);
+        save();
+        renderManage();
+      });
+
+      manageList.appendChild(item);
+    });
+  }
+
+  function move(i, dir) {
+    const j = i + dir;
+    if (j < 0 || j >= state.tasks.length) return;
+    const tmp = state.tasks[i];
+    state.tasks[i] = state.tasks[j];
+    state.tasks[j] = tmp;
+    save();
+    renderManage();
+  }
+
+  function showForm(id) {
+    const task = id ? state.tasks.find(t => t.id === id) : { priority: 'medium', title: '', notes: '' };
+    const sel = p => (task.priority === p ? ' selected' : '');
+    formBox.innerHTML =
+      '<form class="task-form" id="taskForm" novalidate>' +
+        '<div class="form-row"><label class="form-label" for="fTitle">Task</label>' +
+          '<input class="form-input" id="fTitle" autocomplete="off" enterkeyhint="done" placeholder="What needs doing?" value="' + esc(task.title) + '"></div>' +
+        '<div class="form-row"><label class="form-label" for="fPriority">Priority</label>' +
+          '<select class="form-select" id="fPriority">' +
+            '<option value="high"' + sel('high') + '>High</option>' +
+            '<option value="medium"' + sel('medium') + '>Medium</option>' +
+            '<option value="low"' + sel('low') + '>Low</option>' +
+          '</select></div>' +
+        '<div class="form-row"><label class="form-label" for="fNotes">Notes (optional)</label>' +
+          '<textarea class="form-textarea" id="fNotes" placeholder="Context or reminders">' + esc(task.notes || '') + '</textarea></div>' +
+        '<div class="form-actions">' +
+          '<button class="ghost-btn" id="fCancel" type="button">Cancel</button>' +
+          '<button class="btn-primary" id="fSave" type="submit">' + (id ? 'Save changes' : 'Add task') + '</button>' +
+        '</div>' +
+      '</form>';
+
+    $('fCancel').addEventListener('click', () => { formBox.innerHTML = ''; });
+    $('taskForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const title = $('fTitle').value.trim();
+      if (!title) { $('fTitle').focus(); return; }
+      const priority = $('fPriority').value;
+      const notes = $('fNotes').value.trim();
+      if (id) {
+        const t = state.tasks.find(x => x.id === id);
+        const changed = t.priority !== priority;
+        t.title = title; t.notes = notes; t.priority = priority;
+        if (changed) {
+          state.tasks = state.tasks.filter(x => x.id !== id);
+          insertByPriority(t);
+        }
+      } else {
+        insertByPriority({ id: uid(), priority, title, notes });
+      }
+      save();
+      formBox.innerHTML = '';
+      renderManage();
+    });
+
+    formBox.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' });
+    $('fTitle').focus();
+  }
+
+  manageToggle.addEventListener('click', openManage);
+  $('manageDoneBtn').addEventListener('click', closeManage);
+  $('addTaskBtn').addEventListener('click', () => showForm(null));
+
+  // ---------- Start ----------
+  showCurrent(false);
+
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
