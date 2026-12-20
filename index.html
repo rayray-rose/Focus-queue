@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Focus Queue</title>
 <meta name="description" content="One task at a time, in priority order.">
-<meta name="theme-color" content="#F7F6F3" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#171716" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F6F3FB" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#15101F" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Focus Queue">
@@ -16,46 +16,46 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Questrial&display=swap" rel="stylesheet">
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   [hidden] { display: none !important; }
 
   :root {
-    --bg: #F7F6F3;
-    --text: #2C2C2C;
-    --muted: #77776F;
-    --divider: #E2E0DB;
+    --bg: #F6F3FB;
+    --text: #2B1B45;
+    --muted: #6F6485;
+    --divider: #E1D9EE;
     --card: #FFFFFF;
-    --sage: #4E7A56;
-    --amber: #A8641C;
+    --sage: #7D58CC;
+    --amber: #4A2C82;
     --danger: #B3362A;
-    --tag-high: #FDF3E7;
-    --tag-med: #EAF2EB;
-    --tag-low: #EFEEEB;
-    --btn-bg: #2C2C2C;
+    --tag-high: #E7DFF5;
+    --tag-med: #EFE9FA;
+    --tag-low: #F0EDF4;
+    --btn-bg: #4A2C82;
     --btn-fg: #FFFFFF;
-    --shadow: 0 2px 16px rgba(44, 44, 44, 0.08);
-    --serif: 'DM Serif Display', Georgia, 'Times New Roman', serif;
-    --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --shadow: 0 2px 16px rgba(74, 44, 130, 0.10);
+    --sans: 'Century Gothic', 'Questrial', 'Avenir Next', Avenir, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --serif: var(--sans);
     color-scheme: light;
   }
 
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #171716;
-      --text: #EDECE8;
-      --muted: #A09F98;
-      --divider: #34342F;
-      --card: #222220;
-      --sage: #8DB894;
-      --amber: #E0A15A;
+      --bg: #15101F;
+      --text: #EEE9F7;
+      --muted: #A99CC0;
+      --divider: #33284A;
+      --card: #201833;
+      --sage: #8F6FE0;
+      --amber: #C4AEF5;
       --danger: #E5776B;
-      --tag-high: #3A2D1C;
-      --tag-med: #222F25;
-      --tag-low: #2B2B28;
-      --btn-bg: #EDECE8;
-      --btn-fg: #171716;
+      --tag-high: #3A2B5C;
+      --tag-med: #2B2145;
+      --tag-low: #261E3A;
+      --btn-bg: #B79CF0;
+      --btn-fg: #17102A;
       --shadow: 0 2px 16px rgba(0, 0, 0, 0.4);
       color-scheme: dark;
     }
@@ -135,6 +135,7 @@
     transition: transform 0.45s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.45s ease;
   }
   .card.exit-right { transform: translateX(110%); opacity: 0; }
+  .card.exit-left { transform: translateX(-110%); opacity: 0; }
   .card.enter-below { transform: translateY(60px); opacity: 0; }
   .card.visible { transform: none; opacity: 1; }
 
@@ -192,6 +193,23 @@
   .done-btn:active { transform: scale(0.98); }
   .done-btn:disabled { opacity: 0.6; }
   .done-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+
+  .archive-link {
+    width: 100%;
+    min-height: 2.75rem;
+    margin-top: 0.5rem;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 0.85rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+  }
+  .archive-link:disabled { opacity: 0.5; }
+  .archive-link svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
   /* Queue peek */
   .peek {
@@ -273,7 +291,7 @@
     box-shadow: var(--shadow);
     padding: 0.9rem 1rem 0.7rem;
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: auto auto minmax(0, 1fr);
     gap: 0.5rem 0.75rem;
   }
   .manage-item.is-done .item-title { text-decoration: line-through; color: var(--muted); }
@@ -300,6 +318,10 @@
     border-radius: 8px;
     min-width: 2.5rem;
     height: 2.5rem;
+    padding: 0 0.75rem;
+    gap: 0.4rem;
+    font-size: 0.78rem;
+    font-weight: 500;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -309,6 +331,39 @@
   .icon-btn:disabled { opacity: 0.35; cursor: default; }
   .icon-btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .icon-btn.armed { border-color: var(--danger); color: var(--danger); padding: 0 0.7rem; font-size: 0.75rem; font-weight: 600; }
+  .icon-btn svg { flex-shrink: 0; }
+
+  .drag-handle {
+    align-self: start;
+    width: 2.25rem;
+    height: 2.25rem;
+    margin: -0.4rem 0 -0.4rem -0.55rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    cursor: grab;
+    touch-action: none;
+    -webkit-touch-callout: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .drag-handle svg { width: 16px; height: 16px; fill: currentColor; stroke: none; }
+  .manage-item.dragging { box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22); position: relative; z-index: 2; opacity: 0.95; }
+  body.is-dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; }
+
+  .archive-box { border-top: 1px solid var(--divider); padding-top: 0.9rem; }
+  .archive-box summary { font-size: 0.85rem; font-weight: 500; color: var(--muted); cursor: pointer; min-height: 2.5rem; display: flex; align-items: center; }
+  .archive-list { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 0.4rem; }
+  .archive-item {
+    background: var(--card);
+    border-radius: 10px;
+    padding: 0.8rem 1rem 0.7rem;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.5rem 0.75rem;
+    opacity: 0.85;
+  }
 
   /* Form */
   .task-form {
@@ -370,6 +425,7 @@
       </button>
       <div id="formBox"></div>
       <div class="manage-list" id="manageList"></div>
+      <div id="archiveBox"></div>
       <button class="btn-primary manage-done-btn" id="manageDoneBtn" type="button">Done editing</button>
     </section>
   </main>
@@ -396,8 +452,9 @@
   ];
 
   const ICON = {
-    up: '<svg viewBox="0 0 16 16"><polyline points="3 10 8 5 13 10"/></svg>',
-    down: '<svg viewBox="0 0 16 16"><polyline points="3 6 8 11 13 6"/></svg>',
+    grip: '<svg viewBox="0 0 16 16"><circle cx="5.5" cy="3.5" r="1.3"/><circle cx="10.5" cy="3.5" r="1.3"/><circle cx="5.5" cy="8" r="1.3"/><circle cx="10.5" cy="8" r="1.3"/><circle cx="5.5" cy="12.5" r="1.3"/><circle cx="10.5" cy="12.5" r="1.3"/></svg>',
+    archive: '<svg viewBox="0 0 16 16"><rect x="2" y="2.5" width="12" height="3.5" rx="1"/><path d="M3 6v6.5a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V6"/><line x1="6.5" y1="9.2" x2="9.5" y2="9.2"/></svg>',
+    restore: '<svg viewBox="0 0 16 16"><path d="M3 8a5 5 0 1 0 1.6-3.7"/><polyline points="3 2.5 3 5.5 6 5.5"/></svg>',
     edit: '<svg viewBox="0 0 16 16"><path d="M11 2l3 3-9 9H2v-3L11 2z"/></svg>',
     trash: '<svg viewBox="0 0 16 16"><polyline points="3 5 13 5"/><path d="M6 5V3h4v2"/><path d="M5 5l1 8h4l1-8"/></svg>',
     check: '<svg viewBox="0 0 16 16" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round"><polyline points="2 8 6 12 14 4"/></svg>'
@@ -416,11 +473,12 @@
         if (s && Array.isArray(s.tasks)) {
           const tasks = s.tasks.filter(t => t && t.id && t.title && t.priority in RANK);
           const doneIds = Array.isArray(s.doneIds) ? s.doneIds : [];
-          return { tasks, doneIds };
+          const archived = Array.isArray(s.archived) ? s.archived.filter(t => t && t.id && t.title && t.priority in RANK) : [];
+          return { tasks, doneIds, archived };
         }
       }
     } catch (e) { /* fall through to defaults */ }
-    return { tasks: DEFAULTS.map(t => ({ ...t })), doneIds: [] };
+    return { tasks: DEFAULTS.map(t => ({ ...t })), doneIds: [], archived: [] };
   }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage unavailable */ }
@@ -438,6 +496,8 @@
   const manageHead = $('manageHead');
   const manageList = $('manageList');
   const formBox = $('formBox');
+  const archiveBox = $('archiveBox');
+  let archiveOpen = false;
 
   // ---------- Focus view ----------
   function showCurrent(entering) {
@@ -462,6 +522,14 @@
       : '<span class="peek-label">Last one</span><span class="peek-title">Nothing after this</span>';
   }
 
+  function archiveTask(id) {
+    const i = state.tasks.findIndex(t => t.id === id);
+    if (i < 0) return;
+    const t = state.tasks.splice(i, 1)[0];
+    state.doneIds = state.doneIds.filter(x => x !== id);
+    state.archived.unshift(t);
+  }
+
   function renderCard(task, entering) {
     const card = document.createElement('div');
     card.className = 'card ' + (entering ? 'enter-below' : 'visible');
@@ -469,7 +537,10 @@
       '<div class="priority-tag ' + task.priority + '"><span class="priority-dot"></span>' + LABEL[task.priority] + '</div>' +
       '<h2 class="card-title">' + esc(task.title) + '</h2>' +
       (task.notes ? '<p class="card-notes">' + esc(task.notes) + '</p>' : '') +
-      '<div class="card-footer"><button class="done-btn" type="button">' + ICON.check + 'Done</button></div>';
+      '<div class="card-footer">' +
+        '<button class="done-btn" type="button">' + ICON.check + 'Done</button>' +
+        '<button class="archive-link" type="button">' + ICON.archive + 'Archive for later</button>' +
+      '</div>';
     stage.appendChild(card);
 
     if (entering && !reduceMotion) {
@@ -483,29 +554,37 @@
     }
 
     const btn = card.querySelector('.done-btn');
-    btn.addEventListener('click', () => {
+    const arch = card.querySelector('.archive-link');
+    function leave(cls, change) {
       btn.disabled = true;
-      if (navigator.vibrate) { try { navigator.vibrate(12); } catch (e) {} }
+      arch.disabled = true;
       card.classList.remove('visible');
-      card.classList.add('exit-right');
+      card.classList.add(cls);
       setTimeout(() => {
         card.remove();
-        state.doneIds.push(task.id);
+        change();
         save();
         showCurrent(true);
       }, reduceMotion ? 0 : 450);
+    }
+    btn.addEventListener('click', () => {
+      if (navigator.vibrate) { try { navigator.vibrate(12); } catch (e) {} }
+      leave('exit-right', () => { state.doneIds.push(task.id); });
     });
+    arch.addEventListener('click', () => leave('exit-left', () => archiveTask(task.id)));
   }
 
   function renderEmpty() {
+    const none = state.tasks.length === 0;
     stage.innerHTML =
       '<div class="empty">' +
         '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20"/><polyline points="15 25 21 31 33 18"/></svg>' +
-        '<h2>Queue clear</h2>' +
-        '<p>All ' + state.tasks.length + ' tasks done.</p>' +
-        '<button class="ghost-btn" id="restartBtn" type="button">Start over</button>' +
+        '<h2>' + (none ? 'No tasks in the queue' : 'Queue clear') + '</h2>' +
+        '<p>' + (none ? 'Tap Edit tasks to add a task or restore an archived one.' : 'All ' + state.tasks.length + ' tasks done.') + '</p>' +
+        (none ? '' : '<button class="ghost-btn" id="restartBtn" type="button">Start over</button>') +
       '</div>';
-    $('restartBtn').addEventListener('click', () => {
+    const r = $('restartBtn');
+    if (r) r.addEventListener('click', () => {
       state.doneIds = [];
       save();
       showCurrent(true);
@@ -543,6 +622,61 @@
     state.tasks.splice(idx, 0, task);
   }
 
+  function armDelete(btn, onConfirm) {
+    btn.addEventListener('click', () => {
+      if (!btn.classList.contains('armed')) {
+        btn.classList.add('armed');
+        btn.textContent = 'Delete?';
+        setTimeout(() => {
+          if (btn.isConnected) { btn.classList.remove('armed'); btn.innerHTML = ICON.trash + '<span>Delete</span>'; }
+        }, 3000);
+        return;
+      }
+      onConfirm();
+    });
+  }
+
+  function startDrag(e, item) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    item.classList.add('dragging');
+    document.body.classList.add('is-dragging');
+
+    const move = ev => {
+      const y = ev.clientY;
+      if (y < 90) window.scrollBy(0, -14);
+      else if (y > window.innerHeight - 90) window.scrollBy(0, 14);
+      let before = null;
+      for (const sib of manageList.children) {
+        if (sib === item) continue;
+        const r = sib.getBoundingClientRect();
+        if (y < r.top + r.height / 2) { before = sib; break; }
+      }
+      if (before) {
+        if (item.nextElementSibling !== before) manageList.insertBefore(item, before);
+      } else if (manageList.lastElementChild !== item) {
+        manageList.appendChild(item);
+      }
+    };
+    const block = ev => ev.preventDefault();
+    const end = () => {
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', end);
+      document.removeEventListener('pointercancel', end);
+      document.removeEventListener('touchmove', block);
+      document.body.classList.remove('is-dragging');
+      const byId = new Map(state.tasks.map(t => [t.id, t]));
+      const next = [...manageList.children].map(c => byId.get(c.dataset.id)).filter(Boolean);
+      if (next.length === state.tasks.length) state.tasks = next;
+      save();
+      renderManage();
+    };
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', end);
+    document.addEventListener('pointercancel', end);
+    document.addEventListener('touchmove', block, { passive: false });
+  }
+
   function renderManage() {
     const done = new Set(state.doneIds);
     const n = state.tasks.length;
@@ -553,52 +687,72 @@
     if (reset) reset.addEventListener('click', () => { state.doneIds = []; save(); renderManage(); });
 
     manageList.replaceChildren();
-    state.tasks.forEach((t, i) => {
+    state.tasks.forEach(t => {
       const item = document.createElement('div');
       item.className = 'manage-item' + (done.has(t.id) ? ' is-done' : '');
+      item.dataset.id = t.id;
       item.innerHTML =
+        '<span class="drag-handle" role="button" aria-label="Drag to reorder" title="Drag to reorder">' + ICON.grip + '</span>' +
         '<span class="item-priority-dot ' + t.priority + '"></span>' +
         '<span class="item-text"><span class="item-title">' + esc(t.title) + '</span>' +
           (t.notes ? '<span class="item-notes-preview">' + esc(t.notes) + '</span>' : '') + '</span>' +
         '<span class="item-actions">' +
-          '<button class="icon-btn up" type="button" aria-label="Move up"' + (i === 0 ? ' disabled' : '') + '>' + ICON.up + '</button>' +
-          '<button class="icon-btn down" type="button" aria-label="Move down"' + (i === n - 1 ? ' disabled' : '') + '>' + ICON.down + '</button>' +
-          '<button class="icon-btn edit" type="button" aria-label="Edit task">' + ICON.edit + '</button>' +
-          '<button class="icon-btn del" type="button" aria-label="Delete task">' + ICON.trash + '</button>' +
+          '<button class="icon-btn edit" type="button" aria-label="Edit task">' + ICON.edit + '<span>Edit</span></button>' +
+          '<button class="icon-btn arch" type="button" aria-label="Archive task">' + ICON.archive + '<span>Archive</span></button>' +
+          '<button class="icon-btn del" type="button" aria-label="Delete task">' + ICON.trash + '<span>Delete</span></button>' +
         '</span>';
 
-      item.querySelector('.up').addEventListener('click', () => move(i, -1));
-      item.querySelector('.down').addEventListener('click', () => move(i, 1));
+      item.querySelector('.drag-handle').addEventListener('pointerdown', e => startDrag(e, item));
       item.querySelector('.edit').addEventListener('click', () => showForm(t.id));
-
-      const del = item.querySelector('.del');
-      del.addEventListener('click', () => {
-        if (!del.classList.contains('armed')) {
-          del.classList.add('armed');
-          del.textContent = 'Delete?';
-          setTimeout(() => {
-            if (del.isConnected) { del.classList.remove('armed'); del.innerHTML = ICON.trash; }
-          }, 3000);
-          return;
-        }
+      item.querySelector('.arch').addEventListener('click', () => {
+        archiveTask(t.id);
+        save();
+        renderManage();
+      });
+      armDelete(item.querySelector('.del'), () => {
         state.tasks = state.tasks.filter(x => x.id !== t.id);
         state.doneIds = state.doneIds.filter(id => id !== t.id);
         save();
         renderManage();
       });
-
       manageList.appendChild(item);
     });
+    renderArchive();
   }
 
-  function move(i, dir) {
-    const j = i + dir;
-    if (j < 0 || j >= state.tasks.length) return;
-    const tmp = state.tasks[i];
-    state.tasks[i] = state.tasks[j];
-    state.tasks[j] = tmp;
-    save();
-    renderManage();
+  function renderArchive() {
+    archiveBox.replaceChildren();
+    if (!state.archived.length) return;
+    const det = document.createElement('details');
+    det.className = 'archive-box';
+    det.open = archiveOpen;
+    det.addEventListener('toggle', () => { archiveOpen = det.open; });
+    det.innerHTML = '<summary>Archived (' + state.archived.length + ')</summary><div class="archive-list"></div>';
+    const list = det.querySelector('.archive-list');
+    state.archived.forEach(t => {
+      const row = document.createElement('div');
+      row.className = 'archive-item';
+      row.innerHTML =
+        '<span class="item-priority-dot ' + t.priority + '"></span>' +
+        '<span class="item-text"><span class="item-title">' + esc(t.title) + '</span></span>' +
+        '<span class="item-actions">' +
+          '<button class="icon-btn restore" type="button" aria-label="Restore task">' + ICON.restore + '<span>Restore</span></button>' +
+          '<button class="icon-btn del" type="button" aria-label="Delete task">' + ICON.trash + '<span>Delete</span></button>' +
+        '</span>';
+      row.querySelector('.restore').addEventListener('click', () => {
+        state.archived = state.archived.filter(x => x.id !== t.id);
+        insertByPriority(t);
+        save();
+        renderManage();
+      });
+      armDelete(row.querySelector('.del'), () => {
+        state.archived = state.archived.filter(x => x.id !== t.id);
+        save();
+        renderArchive();
+      });
+      list.appendChild(row);
+    });
+    archiveBox.appendChild(det);
   }
 
   function showForm(id) {
